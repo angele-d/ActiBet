@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-0">🔍 Local Block Explorer</h4>
+        <span class="text-muted small">Current height of the chain : <strong>{{ total_blocks }} block(s)</strong></span>
+    </div>
+    <a href="{{ url_for('explorer', audit=1) }}" class="btn btn-primary fw-bold">
+        🛡️ Audit the integrity of the Blockchain
+    </a>
+</div>
+
+{% if audit_result %}
+<div class="alert {% if audit_result.is_valid %}alert-success{% else %}alert-danger{% endif %} fw-bold">
+    {{ '✅' if audit_result.is_valid else '❌' }} {{ audit_result.message }}
+</div>
+{% endif %}
+
+{% for block in blocks %}
+<div class="card shadow-sm mb-3 block-card {% if block.index == 0 %}genesis-card{% endif %}">
+    <div class="card-header d-flex justify-content-between align-items-center bg-white">
+        <span class="fw-bold">
+            Block #{{ block.index }}
+            {% if block.index == 0 %}<span class="badge bg-success ms-2">GENESIS</span>{% endif %}
+        </span>
+        <span class="text-muted small">{{ block.timestamp | datetimeformat }}</span>
+    </div>
+    <div class="card-body">
+        <div class="row small mb-2">
+            <div class="col-md-6">
+                <strong>Block hash (SHA-256) :</strong><br>
+                <code class="mono text-success">{{ block.hash }}</code>
+            </div>
+            <div class="col-md-6">
+                <strong>Previous Hash :</strong><br>
+                <code class="mono text-secondary">{{ block.previous_hash }}</code>
+            </div>
+        </div>
+
+        <h6 class="small fw-bold mt-3">Included transactions ({{ block.transactions|length }}) :</h6>
+        {% if block.transactions %}
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered small mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>Sender</th>
+                            <th>Recipient</th>
+                            <th>Amount</th>
+                            <th>Details / Metadata</th>
+                            <th>ECDSA Signature</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in block.transactions %}
+                        <tr>
+                            <td><span class="badge bg-dark">{{ tx.tx_type }}</span></td>
+                            <td class="mono">{{ tx.sender[:14] }}...</td>
+                            <td class="mono">{{ tx.recipient[:14] }}...</td>
+                            <td class="fw-bold">{{ tx.amount }}</td>
+                            <td class="mono">{{ tx.metadata }}</td>
+                            <td class="mono text-muted">{{ tx.signature[:16] ~ '...' if tx.signature else 'SYSTEM' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted small mb-0">No transactions (Initial block of the chain).</p>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

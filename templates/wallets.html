@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white fw-bold">
+                + Create a new wallet / Generate ECDSA keys
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('create_wallet') }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Owner Name</label>
+                        <input type="text" name="owner_name" class="form-control" placeholder="Ex: Sophie" required>
+                    </div>
+                    <button type="submit" class="btn btn-dark w-100">
+                        Generate ECDSA keys & Base58 address
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <h4 class="mb-3 fw-bold">Registered Wallets & Local Faucet</h4>
+        <div class="row g-3">
+            {% for w in wallets %}
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="card-title fw-bold mb-0">👤 {{ w.name }}</h5>
+                            <span class="badge bg-success fs-6">{{ w.balance }} Coins</span>
+                        </div>
+                        <p class="small mb-1">
+                            <strong>Base58 address :</strong><br>
+                            <code class="mono text-primary">{{ w.address }}</code>
+                        </p>
+                        <details class="small text-muted mb-3">
+                            <summary>Cryptographic keys (secp256k1)</summary>
+                            <div class="mt-1">
+                                <strong>Publique :</strong> <code class="mono">{{ w.public_key[:32] }}...</code><br>
+                                <strong>Privée :</strong> <code class="mono text-danger">{{ w.private_key[:24] }}...</code>
+                            </div>
+                        </details>
+
+                        <form action="{{ url_for('faucet') }}" method="POST" class="d-flex gap-2">
+                            <input type="hidden" name="address" value="{{ w.address }}">
+                            <input type="hidden" name="amount" value="500">
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                                🚰 Faucet (+500 MIN-Coins)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
