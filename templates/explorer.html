@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-4">
     <div>
-        <h4 class="fw-bold mb-0">🔍 Local Block Explorer</h4>
+        <h4 class="fw-bold mb-0 text-nowrap">🔍 Local Block Explorer</h4>
         <span class="text-muted small">Current height of the chain : <strong>{{ total_blocks }} block(s)</strong></span>
     </div>
-    <a href="{{ url_for('explorer', audit=1) }}" class="btn btn-primary fw-bold">
-        🛡️ Audit the integrity of the Blockchain
-    </a>
+    <div class="d-flex gap-2 flex-shrink-0">
+        <a href="{{ url_for('explorer', audit=1) }}" class="btn btn-primary btn-sm fw-bold">
+            🛡️ Audit the integrity of the Blockchain
+        </a>
+        <form action="{{ url_for('reset_demo') }}" method="POST" onsubmit="return confirm('Reinitialize the entire blockchain ?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm">🔄 Reset</button>
+        </form>
+    </div>
 </div>
 
 {% if audit_result %}

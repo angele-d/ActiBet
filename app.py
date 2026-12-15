@@ -1,8 +1,10 @@
+import os
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from blockchain.wallet import Wallet
 from blockchain.chain import Blockchain
 from blockchain.prediction import PredictionMarket
+from blockchain.storage import save_state, load_state, DEFAULT_STORAGE_FILE
 
 app = Flask(__name__)
 app.secret_key = "actibet-erasmus-ferit-secret-key"
@@ -12,27 +14,37 @@ blockchain = Blockchain()
 market = PredictionMarket(blockchain)
 users: dict[str, Wallet] = {}  # {address: Wallet}
 
-def seed_initial_data():
+def seed_initial_data() -> tuple[Blockchain, PredictionMarket, dict[str, Wallet]]:
     '''
     Initialize some users and a sample bet ready for demonstration.
     '''
+    bc = Blockchain()
+    mkt = PredictionMarket(bc)
+    usr: dict[str, Wallet] = {}
+
     demo_names = ["Alice", "Bob", "Charlie", "Baptiste"]
     created_wallets = []
     for name in demo_names:
         w = Wallet(name)
-        users[w.address] = w
-        blockchain.mint_coins(w.address, 500.0)
+        usr[w.address] = w
+        bc.mint_coins(w.address, 500.0)
         created_wallets.append(w)
 
-    # Creation of an initial bet by Baptiste
     baptiste = created_wallets[3]
-    market.create_event(
+    mkt.create_event(
         creator_wallet=baptiste,
         title="How many minutes late will Baptiste be?",
         options=["Between 0 and 5 minutes", "6 to 10 minutes", "+10 minutes"],
     )
+    save_state(bc, mkt, usr)
+    return bc, mkt, usr
 
-seed_initial_data()
+# Automatic loading of the state from the JSON file or seeding initial data if the file does not exist
+loaded = load_state()
+if loaded is not None:
+    blockchain, market, users = loaded
+else:
+    blockchain, market, users = seed_initial_data()
 
 @app.template_filter("datetimeformat")
 def datetimeformat(value):
@@ -130,6 +142,7 @@ def place_bet(event_id):
         option_index = int(request.form.get("option_index", -1))
         amount = float(request.form.get("amount", 0))
         market.place_bet(active_user, event_id, option_index, amount)
+        save_state(blockchain, market, users)
         flash(f"Bet of {amount} MIN-Coins recorded and mined in a block!", "success")
     except Exception as e:
         flash(str(e), "danger")
@@ -147,6 +160,7 @@ def resolve_event(event_id):
     try:
         winning_option_index = int(request.form.get("winning_option_index", -1))
         payouts = market.resolve_event(active_user, event_id, winning_option_index)
+        save_state(blockchain, market, users)
         flash(
             f"Bet closed! {len(payouts)} winning transaction(s) redistributed automatically.",
             "success",
@@ -182,6 +196,7 @@ def create_wallet():
     w = Wallet(name)
     users[w.address] = w
     session["active_address"] = w.address
+    save_state(blockchain, market, users)
     flash(f"Wallet created for {name} (Base58 Address : {w.address}).", "success")
     return redirect(url_for("wallets_page"))
 
@@ -196,6 +211,7 @@ def faucet():
 
     try:
         blockchain.mint_coins(address, amount)
+        save_state(blockchain, market, users)
         flash(
             f"Faucet : +{amount} MIN-Coins given to {users[address].owner_name} (Mined block).",
             "success",
@@ -221,6 +237,18 @@ def explorer():
         audit_result=audit_result,
     )
 
+@app.route("/reset", methods=["POST"])
+def reset_demo():
+    '''
+    Reinitializes the blockchain, market, and users to the initial demo state.
+    '''
+    global blockchain, market, users
+    if os.path.exists(DEFAULT_STORAGE_FILE):
+        os.remove(DEFAULT_STORAGE_FILE)
+    blockchain, market, users = seed_initial_data()
+    session.clear()
+    flash("Demo reset successfully.", "warning")
+    return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
