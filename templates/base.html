@@ -10,7 +10,15 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">⛓️ ActiBet</a>
+        <div class="d-flex align-items-center gap-3">
+            <a class="navbar-brand fw-bold mb-0" href="{{ url_for('index') }}">⛓️ ActiBet</a>
+            {% if active_user %}
+            <div class="d-flex align-items-center gap-2 border-start border-secondary ps-3">
+                <span class="text-light fw-semibold small">👤 {{ active_user.owner_name }}</span>
+                <span class="badge bg-success">{{ active_balance }} Coins</span>
+            </div>
+            {% endif %}
+        </div>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -36,7 +44,7 @@
             <!-- User Switcher -->
             {% if active_user %}
             <form action="{{ url_for('switch_user') }}" method="POST" class="d-flex align-items-center gap-2">
-                <span class="badge bg-success fs-6">{{ active_balance }} Coins</span>
+                <label class="text-secondary small text-nowrap mb-0">Change profile :</label>
                 <select name="address" class="form-select form-select-sm" onchange="this.form.submit()">
                     {% for u in all_users %}
                         <option value="{{ u.address }}" {% if u.address == active_user.address %}selected{% endif %}>
